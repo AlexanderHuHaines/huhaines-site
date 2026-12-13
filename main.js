@@ -1,0 +1,416 @@
+// Builds the page from content.js.
+// Videos stream from Bunny Stream (HLS): light on the page, up to 4K in fullscreen.
+// Photolog photos load from Cloudinary (anything tagged "photolog").
+
+const ICONS = {
+  play: '<svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>',
+  fullscreen: '<svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5z"/></svg>'
+};
+
+const HOST = (BUNNY_HOST || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
+const sidebar = document.getElementById('sidebar');
+const feed = document.getElementById('feed');
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// ---------- Light / dark mode (remembered on each visitor's browser) ----------
+
+function setMode(mode) {
+  document.documentElement.classList.toggle('dark', mode === 'dark');
+  try { localStorage.setItem('mode', mode); } catch (e) {}
+}
+try { if (localStorage.getItem('mode') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
+
+// ---------- Volume knob (right side) ----------
+
+let VOLUME = 0.7;
+try { const v = parseFloat(localStorage.getItem('volume')); if (!isNaN(v)) VOLUME = Math.min(1, Math.max(0, v)); } catch (e) {}
+
+function applyVolume() {
+  document.querySelectorAll('.portfolio-item video').forEach(v => { v.volume = VOLUME; v.muted = VOLUME === 0; });
+}
+
+function buildKnob() {
+  const FOOT = 12; // % of the line at the bottom reserved for the point
+  const wrap = document.createElement('span');
+  wrap.className = 'volume';
+  wrap.innerHTML = `
+    <span class="vol-track" role="slider" tabindex="0" aria-label="Volume" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100">
+      <span class="vol-thumb"></span>
+      <span class="vol-number" aria-hidden="true"></span>
+    </span>`;
+
+  const track = wrap.querySelector('.vol-track');
+  const thumb = wrap.querySelector('.vol-thumb');
+  const number = wrap.querySelector('.vol-number');
+  let fadeTimer;
+
+  // The number appears while adjusting, then fades out over about 3 seconds.
+  function showNumber() {
+    clearTimeout(fadeTimer);
+    number.classList.remove('fading');
+    number.classList.add('shown');
+  }
+  function fadeNumber() {
+    clearTimeout(fadeTimer);
+    fadeTimer = setTimeout(() => {
+      number.classList.add('fading');
+      number.classList.remove('shown');
+    }, 150);
+  }
+
+  function render() {
+    const pct = VOLUME * 100;
+    // the crossbar only travels down to where the point begins (bottom 12% of the line)
+    thumb.style.bottom = (FOOT + pct * (1 - FOOT / 100)) + '%';
+    number.textContent = Math.round(pct);
+    track.setAttribute('aria-valuenow', Math.round(pct));
+  }
+  function set(v) {
+    VOLUME = Math.min(1, Math.max(0, Math.round(v * 100) / 100));
+    try { localStorage.setItem('volume', VOLUME); } catch (e) {}
+    applyVolume(); render();
+  }
+  function fromPointer(e) {
+    const r = track.getBoundingClientRect();
+    const foot = r.height * FOOT / 100;
+    set((r.bottom - foot - e.clientY) / (r.height - foot));   // top = loud, just above the point = quiet
+  }
+
+  // Click anywhere on the line, or drag the marker up (louder) and down (quieter).
+  let dragging = false;
+  track.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    dragging = true; track.setPointerCapture(e.pointerId); showNumber(); fromPointer(e); e.preventDefault();
+  });
+  track.addEventListener('pointermove', e => { if (dragging) fromPointer(e); });
+  track.addEventListener('pointerup', () => { dragging = false; fadeNumber(); });
+  track.addEventListener('pointercancel', () => { dragging = false; fadeNumber(); });
+  track.addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowRight'].includes(e.key)) { e.preventDefault(); showNumber(); set(VOLUME + 0.05); fadeNumber(); }
+    if (['ArrowDown', 'ArrowLeft'].includes(e.key)) { e.preventDefault(); showNumber(); set(VOLUME - 0.05); fadeNumber(); }
+  });
+  render();
+  return wrap;
+}
+
+document.body.appendChild(buildKnob()); // volume sits at the top right
+
+// ---------- Sidebar ----------
+
+function renderSidebar(active) {
+  const igLabel = INFO.instagram;
+  let html = `
+    <span class="line">${esc(INFO.name)}</span>
+    <span class="line">${esc(INFO.location)}</span>
+    <span class="gap"></span>
+    <span class="line">Email: <a href="mailto:${esc(INFO.email)}">${esc(INFO.email)}</a></span>
+    <span class="line">Instagram: <a href="${esc(INFO.instagram)}" target="_blank" rel="noopener">${esc(igLabel)}</a></span>
+    <span class="gap"></span>
+    <nav class="sections">`;
+
+  SECTIONS.forEach(sec => {
+    const isActive = sec === active;
+    // Clicking the open section again closes it
+    html += `<a class="section-link${isActive ? ' active' : ''}" href="#${isActive ? '' : slug(sec.name)}">${esc(sec.name)}</a>`;
+    if (isActive && sec.films) {
+      html += '<div class="film-list">';
+      sec.films.forEach((f, i) => {
+        html += `<a class="film-link" href="#${slug(sec.name)}/${i}" data-index="${i}">${esc(f.title)}</a>`;
+      });
+      html += '</div>';
+    }
+  });
+  html += '</nav>';
+  const dark = document.documentElement.classList.contains('dark');
+  html += `<span class="gap"></span><span class="gap"></span>
+    <span class="mode-switch">Mode - <button data-mode="light" class="${dark ? '' : 'active'}">Light</button>/<button data-mode="dark" class="${dark ? 'active' : ''}">Dark</button></span>`;
+  sidebar.innerHTML = html;
+
+  sidebar.querySelectorAll('.mode-switch button').forEach(b => b.addEventListener('click', () => {
+    setMode(b.dataset.mode);
+    sidebar.querySelectorAll('.mode-switch button').forEach(x => x.classList.toggle('active', x === b));
+  }));
+
+  sidebar.querySelectorAll('.film-link').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.getElementById('film-' + a.dataset.index);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    history.replaceState(null, '', a.getAttribute('href'));
+  }));
+}
+
+// ---------- Video player ----------
+
+function attachStream(video, url) {
+  if (video.dataset.attached) return;
+  video.dataset.attached = '1';
+  if (window.Hls && Hls.isSupported()) {
+    const hls = new Hls({ capLevelToPlayerSize: true }); // light on the page, up to 4K fullscreen
+    hls.loadSource(url);
+    hls.attachMedia(video);
+    video._hls = hls;
+  } else {
+    video.src = url; // older iPhones stream HLS natively
+  }
+}
+
+function buildPhotos(film, index) {
+  const item = document.createElement('div');
+  item.className = 'portfolio-item photo-series';
+  item.id = 'film-' + index;
+  const photos = (film.photos || []).filter(Boolean);
+  if (!photos.length) { item.hidden = true; return item; } // listed on the left, photos added later
+  item.innerHTML = photos.map((src, i) =>
+    `<img src="${esc(src)}" alt="${esc(film.title)} ${i + 1}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async">`
+  ).join('') + (film.caption ? `<p class="photo-caption">${[].concat(film.caption).map(esc).join('<br>')}</p>` : '');
+  item.querySelectorAll('img').forEach((img, i) => img.addEventListener('click', () => openViewer(photos, i)));
+  return item;
+}
+
+// ---------- Full-screen photo viewer ----------
+// Click a photo to see it full screen. Click again or press Esc to close; arrow keys move between photos.
+
+const viewer = document.createElement('div');
+viewer.className = 'photo-viewer';
+viewer.innerHTML = '<img alt="">';
+document.body.appendChild(viewer);
+const viewerImg = viewer.querySelector('img');
+let viewerList = [], viewerIndex = 0;
+
+function openViewer(list, i) {
+  viewerList = list; viewerIndex = i;
+  viewerImg.src = list[i];
+  viewer.classList.add('on');
+  if (viewer.requestFullscreen) viewer.requestFullscreen().catch(() => {});
+}
+function closeViewer() {
+  viewer.classList.remove('on');
+  if (document.fullscreenElement === viewer) document.exitFullscreen().catch(() => {});
+}
+viewer.addEventListener('click', closeViewer);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && viewer.classList.contains('on')) viewer.classList.remove('on'); });
+document.addEventListener('keydown', e => {
+  if (!viewer.classList.contains('on')) return;
+  if (e.key === 'Escape') closeViewer();
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { viewerIndex = (viewerIndex + 1) % viewerList.length; viewerImg.src = viewerList[viewerIndex]; }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { viewerIndex = (viewerIndex - 1 + viewerList.length) % viewerList.length; viewerImg.src = viewerList[viewerIndex]; }
+});
+
+function buildFilm(film, index) {
+  if (film.photos) return buildPhotos(film, index);
+  if (film.error) {
+    const item = document.createElement('div');
+    item.className = 'portfolio-item';
+    item.id = 'film-' + index;
+    item.innerHTML = `<div class="error-box"><span>${esc(film.error)}</span></div>`;
+    return item;
+  }
+  const item = document.createElement('div');
+  item.className = 'portfolio-item' + (film.crop ? ' crop' : '');
+  item.id = 'film-' + index;
+
+  const id = (film.bunny || '').trim();
+  if (!id || !HOST) { item.hidden = true; return item; } // listed on the left, video added later
+
+  const url = `https://${HOST}/${id}/playlist.m3u8`;
+  const poster = film.poster || `https://${HOST}/${id}/thumbnail.jpg`;
+  const t = esc(film.title);
+
+  item.innerHTML = `
+    <div class="video-shell">
+      <div class="video-frame">
+        <video poster="${esc(poster)}" preload="none" playsinline loop
+               tabindex="0" role="button" aria-label="Play ${t}"></video>
+      </div>
+      <div class="video-controls">
+        <p class="video-title">${t}</p>
+        <div class="controls-row">
+          <button class="control-button play-button" aria-label="Play">${ICONS.play}</button>
+          <input class="progress" type="range" min="0" max="1000" value="0" aria-label="Seek">
+          <button class="control-button fullscreen-button" aria-label="Fullscreen">${ICONS.fullscreen}</button>
+        </div>
+      </div>
+    </div>`;
+
+  const shell = item.querySelector('.video-shell');
+  const video = item.querySelector('video');
+  const playBtn = item.querySelector('.play-button');
+  const progress = item.querySelector('.progress');
+  const fsBtn = item.querySelector('.fullscreen-button');
+
+  const play = () => { attachStream(video, url); video.play().catch(() => {}); };
+  const toggle = () => (video.paused ? play() : video.pause());
+
+  video.addEventListener('click', toggle);
+  video.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } });
+  playBtn.addEventListener('click', toggle);
+
+  video.volume = VOLUME; video.muted = VOLUME === 0;
+  video.addEventListener('play', () => {
+    document.querySelectorAll('.portfolio-item video').forEach(v => { if (v !== video) v.pause(); });
+    shell.classList.add('started');
+    playBtn.innerHTML = ICONS.pause; playBtn.setAttribute('aria-label', 'Pause');
+  });
+  video.addEventListener('pause', () => { playBtn.innerHTML = ICONS.play; playBtn.setAttribute('aria-label', 'Play'); });
+
+  video.addEventListener('timeupdate', () => {
+    if (!video.duration) return;
+    const pct = (video.currentTime / video.duration) * 100;
+    progress.value = pct * 10;
+    progress.style.setProperty('--p', pct + '%');
+  });
+  progress.addEventListener('input', () => {
+    if (video.duration) video.currentTime = (progress.value / 1000) * video.duration;
+    progress.style.setProperty('--p', progress.value / 10 + '%');
+  });
+
+  // Full screen. If the browser refuses real full screen, the film fills the browser window instead.
+  const fakeOn = () => { shell.classList.add('fake-fullscreen'); document.documentElement.classList.add('no-scroll'); };
+  const fakeOff = () => { shell.classList.remove('fake-fullscreen'); document.documentElement.classList.remove('no-scroll'); };
+  fsBtn.addEventListener('click', () => {
+    attachStream(video, url);
+    if (shell.classList.contains('fake-fullscreen')) { fakeOff(); return; }
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    if (shell.requestFullscreen) {
+      shell.requestFullscreen().catch(() => {
+        if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); else fakeOn();
+      });
+    } else if (shell.webkitRequestFullscreen) {
+      shell.webkitRequestFullscreen();
+    } else if (video.webkitEnterFullscreen) {
+      video.webkitEnterFullscreen(); // iPhone
+    } else {
+      fakeOn();
+    }
+  });
+  video.addEventListener('dblclick', e => { e.preventDefault(); fsBtn.click(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && shell.classList.contains('fake-fullscreen')) fakeOff(); });
+
+  return item;
+}
+
+// ---------- Photolog ----------
+
+async function renderPhotolog() {
+  if (!PHOTOLOG_CLOUD) {
+    feed.innerHTML = '<p class="note">Photolog coming soon.</p>';
+    return;
+  }
+  feed.innerHTML = '<p class="note">Loading…</p>';
+  try {
+    const res = await fetch(`https://res.cloudinary.com/${PHOTOLOG_CLOUD}/image/list/${PHOTOLOG_TAG}.json`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    const photos = (data.resources || []).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    feed.innerHTML = '';
+    if (!photos.length) { feed.innerHTML = '<p class="note">No photos yet.</p>'; return; }
+    // Loose three-column grid: each photo keeps its own shape and sits at the top of its row,
+    // so the gaps underneath vary and it looks a little messy on purpose.
+    const grid = document.createElement('div');
+    grid.className = 'photolog-grid';
+    const base = `https://res.cloudinary.com/${PHOTOLOG_CLOUD}/image/upload`;
+    const full = photos.map(p => `${base}/f_auto,q_auto,w_2500/v${p.version}/${p.public_id}`);
+    photos.forEach((p, i) => {
+      const path = `v${p.version}/${p.public_id}`;
+      const img = document.createElement('img');
+      img.loading = i < 6 ? 'eager' : 'lazy';
+      img.decoding = 'async';
+      img.alt = 'Photolog';
+      // f_auto converts iPhone HEIC to a web format; small versions keep the grid fast
+      img.src = `${base}/f_auto,q_auto,w_800/${path}`;
+      img.srcset = `${base}/f_auto,q_auto,w_500/${path} 500w, ${base}/f_auto,q_auto,w_800/${path} 800w, ${base}/f_auto,q_auto,w_1200/${path} 1200w`;
+      img.sizes = '(max-width: 767px) 50vw, 25vw';
+      if (p.width && p.height) { img.width = p.width; img.height = p.height; }
+      img.addEventListener('click', () => openViewer(full, i));
+      // date and time underneath, e.g. 01 01 2026 14 32 (when it was uploaded, in the visitor's time zone)
+      const d = new Date(p.created_at);
+      const pad = n => String(n).padStart(2, '0');
+      const cell = document.createElement('div');
+      cell.className = 'photolog-item';
+      cell.appendChild(img);
+      cell.insertAdjacentHTML('beforeend', `<p class="photolog-date">${pad(d.getDate())} ${pad(d.getMonth() + 1)} ${d.getFullYear()} ${pad(d.getHours())} ${pad(d.getMinutes())}</p>`);
+      grid.appendChild(cell);
+    });
+    feed.appendChild(grid);
+  } catch (e) {
+    feed.innerHTML = '<p class="note">Photolog couldn\'t load.</p>';
+  }
+}
+
+// ---------- Measure the menu text ----------
+// Photos and the Photolog are centred on the screen and made as wide as possible
+// without touching the menu text, so we measure where the longest line of text ends.
+function measureSide() {
+  let right = 0;
+  sidebar.querySelectorAll('.line, .section-link, .film-link, .mode-switch').forEach(el => {
+    const r = document.createRange(); r.selectNodeContents(el);
+    right = Math.max(right, r.getBoundingClientRect().right);
+  });
+  if (right > 0 && window.innerWidth > 767) {
+    document.documentElement.style.setProperty('--side', Math.round(right + 32) + 'px');
+  }
+}
+window.addEventListener('resize', measureSide);
+if (document.fonts) document.fonts.ready.then(measureSide);
+
+// ---------- Routing (#works, #commissions, #archive, #photolog) ----------
+
+function route() {
+  const [sectionSlug, filmIndex] = location.hash.replace('#', '').split('/');
+  // No section open on first load: visitors click a section to open it.
+  const section = SECTIONS.find(s => slug(s.name) === sectionSlug) || null;
+
+  document.querySelectorAll('.portfolio-item video').forEach(v => v.pause());
+  renderSidebar(section);
+  measureSide();
+  feed.innerHTML = '';
+  window.scrollTo(0, 0);
+  if (!section) return;
+
+  if (section.photolog) { renderPhotolog(); return; }
+
+  section.films.forEach((f, i) => feed.appendChild(buildFilm(f, i)));
+
+  if (!feed.querySelector('.portfolio-item:not([hidden])')) {
+    feed.insertAdjacentHTML('beforeend', '<p class="note">Videos coming soon.</p>');
+  }
+  if (filmIndex) {
+    const target = document.getElementById('film-' + filmIndex);
+    if (target && !target.hidden) setTimeout(() => target.scrollIntoView({ block: 'center' }), 50);
+  }
+}
+
+window.addEventListener('hashchange', route);
+route();
+
+// ---------- Easter egg: click the bottom-left corner ----------
+
+(function () {
+  const spot = document.createElement('div');
+  spot.className = 'egg-spot';
+  spot.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(spot);
+
+  const screen = document.createElement('div');
+  screen.className = 'egg-screen';
+  screen.innerHTML = `
+    <div class="egg-text">
+      <p>An error has occurred. To continue:</p>
+      <p class="egg-gap">Press any key to continue <span class="egg-cursor">_</span></p>
+    </div>`;
+  document.body.appendChild(screen);
+
+  let open = false;
+  function show() {
+    document.querySelectorAll('.portfolio-item video').forEach(v => v.pause());
+    screen.classList.add('on'); open = true;
+  }
+  function hide() { screen.classList.remove('on'); open = false; }
+
+  spot.addEventListener('click', e => { e.stopPropagation(); show(); });
+  document.addEventListener('keydown', e => { if (open) { e.preventDefault(); hide(); } }, true);
+  screen.addEventListener('pointerdown', hide);   // clicking or tapping also continues (phones have no keyboard)
+})();

@@ -1,0 +1,316 @@
+/* Huhaines Mono: a custom font based on Courier Prime (SIL Open Font License, see fonts/LICENSE-OFL.txt) */
+@font-face {
+  font-family: "Huhaines Mono";
+  src: url("fonts/HuhainesMono-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Huhaines Mono";
+  src: url("fonts/HuhainesMono-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Colours for light and dark mode */
+:root {
+  --bg: #fff;
+  --fg: #0a0a0a;
+  --muted-bg: #f5f5f5;
+  --line: #dedede;
+  --knob: #c4c4c4;
+}
+html.dark {
+  --bg: #0a0a0a;
+  --fg: #f2f2f2;
+  --muted-bg: #1a1a1a;
+  --line: #333;
+  --knob: #4a4a4a;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Huhaines Mono", "Courier New", Courier, monospace;
+  font-weight: 300;
+}
+
+a { color: inherit; }
+
+.portfolio-shell { width: 100%; min-height: 100dvh; }
+
+/* ---------- Left column (fixed) ---------- */
+
+.contact-column {
+  position: fixed;
+  top: 55px;
+  left: 18px;
+  bottom: 20px;
+  z-index: 2;
+  width: calc(50vw - min(21vw, 310px) - 40px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.contact-column::-webkit-scrollbar { display: none; }
+
+.contact-block {
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.contact-block .line { display: block; overflow-wrap: anywhere; }
+.contact-block .gap { display: block; height: 1.2em; }
+
+.sections { display: block; }
+
+.section-link {
+  display: block;
+  font-weight: bold;
+  text-decoration: none;
+}
+.section-link:hover { text-decoration: underline; }
+.section-link.active { text-decoration: underline; }
+
+.film-list { margin: 0.2em 0 1.2em; }
+.film-link { display: block; text-decoration: none; }
+.film-link:hover { text-decoration: underline; }
+
+/* ---------- Main column ---------- */
+
+.portfolio-feed { width: 100%; padding-top: 55px; }
+
+.portfolio-item { width: min(40vw, 640px); margin: 0 auto; }
+.portfolio-item + .portfolio-item { margin-top: clamp(150px, 12vw, 220px); }
+.portfolio-item:last-of-type { margin-bottom: clamp(120px, 12vw, 220px); }
+
+.note {
+  width: min(40vw, 640px);
+  margin: 0 auto;
+  font-size: clamp(11px, 0.78vw, 13px);
+}
+
+.video-shell { position: relative; width: 100%; }
+.video-frame { width: 100%; background: var(--muted-bg); }
+
+.video-frame video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--muted-bg);
+  cursor: pointer;
+  border: 0;
+}
+.video-frame video:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+
+.portfolio-item.crop .video-frame { aspect-ratio: 2.6 / 1; overflow: hidden; }
+.portfolio-item.crop .video-frame video { height: 100%; aspect-ratio: auto; object-fit: cover; }
+
+/* Play bar */
+.video-controls {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px 7px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-top: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  display: none;
+}
+.video-shell.started .video-controls { display: block; }
+
+.video-title {
+  margin: 0 0 7px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.controls-row { display: flex; align-items: center; gap: 9px; }
+
+.control-button {
+  flex: 0 0 15px; width: 15px; height: 15px;
+  padding: 0; border: 0; background: none; color: inherit;
+  cursor: pointer; display: grid; place-items: center;
+}
+.control-button svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+.control-button:hover { opacity: 0.55; }
+.control-button:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
+.fullscreen-button { flex-basis: 14px; width: 14px; height: 14px; }
+
+.progress {
+  --p: 0%;
+  flex: 1 1 auto; height: 10px; margin: 0; padding: 0; border: 0; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  background: linear-gradient(var(--fg), var(--fg)) left center / var(--p) 2px no-repeat,
+              linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat;
+}
+.progress::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 0; height: 0; }
+.progress::-moz-range-thumb { width: 0; height: 0; border: 0; }
+
+.video-shell.fake-fullscreen {
+  position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100vh; margin: 0;
+  background: #000; display: flex; flex-direction: column; justify-content: center;
+}
+.video-shell.fake-fullscreen .video-frame { flex: 1; background: #000; display: flex; align-items: center; aspect-ratio: auto !important; }
+.video-shell.fake-fullscreen .video-frame video { width: 100%; height: 100%; max-height: calc(100vh - 48px); aspect-ratio: auto; object-fit: contain; background: #000; }
+.video-shell.fake-fullscreen .video-controls { position: static; border: 0; box-shadow: none; }
+html.no-scroll, html.no-scroll body { overflow: hidden; }
+.video-shell:fullscreen { background: #000; display: flex; flex-direction: column; justify-content: center; }
+.video-shell:fullscreen .video-frame { flex: 1; background: #000; display: flex; align-items: center; }
+.video-shell:fullscreen .video-frame video { height: 100%; max-height: calc(100vh - 48px); aspect-ratio: auto; background: #000; }
+.video-shell:fullscreen .video-controls { position: static; border: 0; box-shadow: none; }
+
+/* Photolog */
+.photo-item + .photo-item { margin-top: clamp(80px, 8vw, 140px); }
+.photo-item img { display: block; width: 100%; height: auto; background: var(--muted-bg); }
+.photo-date { margin: 8px 0 0; font-size: 11px; line-height: 1; }
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 767px) {
+  .contact-column {
+    position: static;
+    width: auto;
+    padding: 40px 14px 0;
+    overflow: visible;
+  }
+  .contact-block { font-size: 11px; text-align: center; }
+  .portfolio-feed { padding-top: 40px; }
+  .portfolio-item, .note { width: calc(100vw - 24px); }
+  .portfolio-item + .portfolio-item { margin-top: 100px; }
+  .photo-item + .photo-item { margin-top: 60px; }
+
+}
+
+/* Photo series (e.g. Pano self portrait): one on top of another, centred on the screen. */
+.portfolio-item.photo-series {
+  /* centred on the screen, as wide as it can be without touching the left column,
+     and sitting in the middle of the screen vertically */
+  width: calc(100vw - 2 * var(--side, calc(50vw - min(21vw, 310px) + 10px)));
+  margin-left: auto; margin-right: auto;
+  min-height: calc(100vh - 55px);
+  display: flex; flex-direction: column; justify-content: center;
+  padding-bottom: 55px;
+}
+.photo-series img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 110px);
+  width: auto; height: auto;
+  margin: 0 auto;
+  background: var(--muted-bg);
+}
+.photo-series img + img { margin-top: 24px; }
+.photo-series img { cursor: zoom-in; }
+.photo-caption {
+  margin: 8px 0 0; text-align: left;
+  font-size: 8px; line-height: 1.25;
+}
+
+/* Full-screen photo viewer */
+.photo-viewer {
+  position: fixed; inset: 0; z-index: 50; background: var(--bg);
+  display: none; align-items: center; justify-content: center; cursor: zoom-out;
+}
+.photo-viewer.on { display: flex; }
+.photo-viewer img { max-width: 100vw; max-height: 100vh; width: auto; height: auto; display: block; }
+
+@media (max-width: 767px) {
+  .portfolio-item.photo-series { width: calc(100vw - 24px); margin-left: auto; margin-right: auto; min-height: 0; padding-bottom: 0; }
+  .photo-series img + img { margin-top: 12px; }
+}
+
+/* Placeholder box with an error message (same size as a video) */
+.error-box {
+  aspect-ratio: 16 / 9; width: 100%; background: var(--muted-bg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: clamp(11px, 0.78vw, 13px);
+}
+
+/* Photolog: loose three-column grid, photos top-aligned in each row (two columns on phones) */
+.photolog-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start;
+  /* centred on the screen, as wide as it can be without touching the menu text */
+  width: calc(100vw - 2 * var(--side, calc(50vw - min(21vw, 310px) + 10px)));
+  margin: 0 auto;
+  padding-bottom: 120px;
+}
+.photolog-date { margin: 4px 0 0; font-size: 4px; line-height: 1; }
+.photolog-grid img {
+  display: block; width: 100%; height: auto; cursor: zoom-in; background: var(--muted-bg);
+}
+@media (max-width: 767px) {
+  .photolog-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; width: auto; margin: 0 12px; padding-bottom: 60px; }
+}
+
+/* Light / dark switch */
+.mode-switch { display: block; }
+.mode-switch button {
+  font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+}
+.mode-switch button:hover { text-decoration: underline; }
+.mode-switch button.active { text-decoration: underline; }
+
+html { transition: background-color 0.2s; }
+
+/* Volume slider (fixed, top right): a thin vertical line with a short horizontal marker
+   centred on it. Top = loud, bottom = quiet. */
+.volume {
+  position: fixed; top: 55px; right: 48px; z-index: 3;
+  display: block; user-select: none; -webkit-user-select: none;
+}
+.vol-track {
+  position: relative; display: block; width: 13px; height: 80px;   /* wider invisible hit area */
+  cursor: pointer; touch-action: none;
+}
+.vol-track::before {            /* the long vertical line: 1px like the text, with a subtle point only at the very bottom */
+  content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 1px; background: var(--fg);
+  clip-path: polygon(0 0, 100% 0, 100% 90%, 50% 100%, 0 90%);
+}
+.vol-track:focus { outline: none; }
+.vol-track:focus-visible { outline: 1px dotted var(--fg); outline-offset: 3px; }
+.vol-thumb {                    /* the short horizontal marker, centred on the line */
+  position: absolute; left: 1px; width: 11px; height: 1px; margin-bottom: -0.5px; background: var(--fg);
+}
+
+/* Volume number: appears to the left of the line, at its middle, while adjusting, then fades out over 3 seconds */
+.vol-number {
+  position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  font-size: clamp(11px, 0.78vw, 13px); line-height: 1.2; white-space: nowrap;
+  opacity: 0; pointer-events: none;
+}
+.vol-number.shown { opacity: 1; transition: none; }
+.vol-number.fading { opacity: 0; transition: opacity 3s ease-out; }
+
+/* Phones set volume with their own buttons (iPhones don't let websites change it) */
+@media (max-width: 767px) { .volume { display: none; } }
+
+/* Easter egg: invisible corner hotspot + blue error screen */
+.egg-spot {
+  position: fixed; left: 0; bottom: 0; width: 90px; height: 90px; z-index: 5;
+}
+.egg-screen {
+  position: fixed; inset: 0; z-index: 100;
+  background: #0000aa; color: #fff;
+  display: none; align-items: center; justify-content: center;
+  cursor: default;
+}
+.egg-screen.on { display: flex; }
+.egg-text { font-size: clamp(14px, 1.2vw, 18px); line-height: 1.3; padding: 24px; }
+.egg-text p { margin: 0; }
+.egg-gap { margin-top: 2.6em !important; }
+.egg-cursor { animation: egg-blink 1s steps(1) infinite; }
+@keyframes egg-blink { 50% { opacity: 0; } }

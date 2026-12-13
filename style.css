@@ -317,21 +317,3 @@ html { transition: background-color 0.2s; }
 
 /* Easter egg is desktop only */
 @media (max-width: 767px), (hover: none) { .egg-spot { display: none; } }
-
-/* Peeping Tom: leans in head first from the side every so often (desktop only) */
-.peep {
-  position: fixed; z-index: 6; width: 80px; height: 69px; padding: 0; border: 0;
-  background: none; cursor: pointer;
-  transition: transform .9s cubic-bezier(.3,.7,.3,1);
-}
-.peep img {
-  position: absolute; left: 50%; top: 50%; width: 69px; height: 80px;
-  transform: translate(-50%, -50%) rotate(90deg);   /* top of his head points into the page */
-  user-select: none; -webkit-user-drag: none;
-}
-.peep.left  { left: 0;  transform: translateX(-100%); }
-.peep.right { right: 0; transform: translateX(100%) scaleX(-1); }
-.peep.left.out  { transform: translateX(-12%); }
-.peep.right.out { transform: translateX(12%) scaleX(-1); }
-.peep.fast { transition-duration: .18s; transition-timing-function: ease-in; }
-@media (max-width: 767px), (hover: none) { .peep { display: none !important; } }

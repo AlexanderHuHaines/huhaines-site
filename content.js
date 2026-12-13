@@ -33,11 +33,11 @@ const SECTIONS = [
   {
     name: "Commissions",
     films: [
-      { title: "Fimiguerrero (Dir) (2026)", bunny: "b56316f3-7d46-4bd1-a858-ff1f4c34f8ed" },
-      { title: "Edward skeletrix (Dir/CD) (2026)", bunny: "18e1f53e-1076-4fe4-9420-f5633cb80f04" },
+      { title: "Fimiguerrero - Too High (Dir) (2026)", bunny: "b56316f3-7d46-4bd1-a858-ff1f4c34f8ed" },
+      { title: "Edward Skeletrix - Skeletrix Melodies 29 (Dir/CD) (2026)", bunny: "18e1f53e-1076-4fe4-9420-f5633cb80f04" },
       { title: "Photography series with 020baby (Co-Dir) (2025)", error: "An error has occurred." },
       { title: "Mayvi x Umru - Levels (Dir) (2026)", bunny: "8631334a-98bd-4a55-951c-efb7ca296565" },
-      { title: "Photographic memory (Dir) (2025)", bunny: "be1f3d48-5311-4c1b-9724-bf734fdf654e" },
+      { title: "Photographic memory - Born7:7 (Dir) (2025)", bunny: "be1f3d48-5311-4c1b-9724-bf734fdf654e" },
       { title: "Mowalola x Jordan bts (Dir) (2026)", bunny: "ce8a78cf-a32f-4820-ad4b-31af130d239d" },
       { title: "Vorem - No money (Dir) (2025)", bunny: "5fb5135a-e8f4-46f3-b3c8-d9ccf7f2e2f0", crop: true },
       { title: "The twins - Turmeric (Dir) (2025)", bunny: "d0041d1b-2f7e-4f53-9b97-05479d08b57c" },

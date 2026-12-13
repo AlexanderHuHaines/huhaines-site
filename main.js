@@ -237,6 +237,15 @@ function buildFilm(film, index) {
 
   const shell = item.querySelector('.video-shell');
   const video = item.querySelector('video');
+
+  // Fit the frame to the film's own shape, so there are no grey bars above/below
+  if (!film.crop) {
+    const fit = (w, h) => { if (w && h && w / h >= 1) video.style.aspectRatio = w + ' / ' + h; };
+    const probe = new Image();
+    probe.onload = () => fit(probe.naturalWidth, probe.naturalHeight);
+    probe.src = poster;
+    video.addEventListener('loadedmetadata', () => fit(video.videoWidth, video.videoHeight));
+  }
   const playBtn = item.querySelector('.play-button');
   const progress = item.querySelector('.progress');
   const fsBtn = item.querySelector('.fullscreen-button');
@@ -413,4 +422,71 @@ route();
   spot.addEventListener('click', e => { e.stopPropagation(); show(); });
   document.addEventListener('keydown', e => { if (open) { e.preventDefault(); hide(); } }, true);
   screen.addEventListener('pointerdown', hide);   // clicking or tapping also continues (phones have no keyboard)
+})();
+
+// ---------- Peeping Tom: peeks in from the side (desktop only) ----------
+// Tap once: he blinks. Tap again: he ducks away, and peeks back 5 minutes later somewhere else.
+
+(function () {
+  const AGAIN = 5 * 60 * 1000;   // 5 minutes
+  const FIRST = 8 * 1000;        // first peek, 8 seconds after the page opens
+  const desktop = () => window.matchMedia('(min-width: 768px) and (hover: hover)').matches;
+
+  const tom = document.createElement('button');
+  tom.className = 'peep left';
+  tom.setAttribute('aria-label', 'Peeping Tom');
+  tom.innerHTML = '<img alt="" draggable="false">';
+  const face = tom.querySelector('img');
+  // Dark mode uses a white-on-grey version of the drawing
+  const src = closed => 'media/peeping-tom' + (closed ? '-blink' : '') +
+    (document.documentElement.classList.contains('dark') ? '-dark' : '') + '.png';
+  const setFace = () => { face.src = src(false); };
+  setFace();
+  new MutationObserver(setFace).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  ['', '-blink', '-dark', '-blink-dark'].forEach(v => { new Image().src = 'media/peeping-tom' + v + '.png'; });
+  const blink = () => {
+    face.src = src(true);
+    setTimeout(setFace, 180);
+  };
+  document.body.appendChild(tom);
+
+  let taps = 0, timer = null;
+  const fullscreenOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement ||
+                                 document.querySelector('.fake-fullscreen, .egg-screen.on, .photo-viewer.on'));
+
+  function peek() {
+    clearTimeout(timer);
+    if (!desktop() || fullscreenOn()) { timer = setTimeout(peek, 5000); return; }  // wait, try again soon
+    taps = 0;
+    tom.classList.remove('out', 'fast', 'left', 'right');
+    const side = Math.random() < 0.5 ? 'left' : 'right';
+    tom.classList.add(side);
+    tom.style.top = Math.round(80 + Math.random() * (window.innerHeight - 160)) + 'px';
+    requestAnimationFrame(() => requestAnimationFrame(() => tom.classList.add('out')));
+  }
+  function hide(fast) {
+    tom.classList.toggle('fast', !!fast);
+    tom.classList.remove('out');
+  }
+
+  tom.addEventListener('click', e => {
+    e.stopPropagation();
+    taps++;
+    if (taps === 1) {
+      blink();
+    } else {
+      hide(true);
+      clearTimeout(timer); timer = setTimeout(peek, AGAIN);
+    }
+  });
+
+  // Never show while a film (or photo, or the error screen) is full screen
+  const guard = () => {
+    if (fullscreenOn() && tom.classList.contains('out')) { hide(true); clearTimeout(timer); timer = setTimeout(peek, AGAIN); }
+  };
+  document.addEventListener('fullscreenchange', guard);
+  document.addEventListener('webkitfullscreenchange', guard);
+  new MutationObserver(guard).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+  timer = setTimeout(peek, FIRST);
 })();

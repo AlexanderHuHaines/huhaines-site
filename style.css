@@ -15,17 +15,17 @@
 /* Colours for light and dark mode */
 :root {
   --bg: #fff;
-  --fg: #0a0a0a;
+  --fg: #0000aa;
   --muted-bg: #f5f5f5;
   --line: #dedede;
   --knob: #c4c4c4;
 }
 html.dark {
-  --bg: #0a0a0a;
+  --bg: #2a2a2a;
   --fg: #f2f2f2;
-  --muted-bg: #1a1a1a;
-  --line: #333;
-  --knob: #4a4a4a;
+  --muted-bg: #353535;
+  --line: #4a4a4a;
+  --knob: #5a5a5a;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -314,3 +314,24 @@ html { transition: background-color 0.2s; }
 .egg-gap { margin-top: 2.6em !important; }
 .egg-cursor { animation: egg-blink 1s steps(1) infinite; }
 @keyframes egg-blink { 50% { opacity: 0; } }
+
+/* Easter egg is desktop only */
+@media (max-width: 767px), (hover: none) { .egg-spot { display: none; } }
+
+/* Peeping Tom: leans in head first from the side every so often (desktop only) */
+.peep {
+  position: fixed; z-index: 6; width: 80px; height: 69px; padding: 0; border: 0;
+  background: none; cursor: pointer;
+  transition: transform .9s cubic-bezier(.3,.7,.3,1);
+}
+.peep img {
+  position: absolute; left: 50%; top: 50%; width: 69px; height: 80px;
+  transform: translate(-50%, -50%) rotate(90deg);   /* top of his head points into the page */
+  user-select: none; -webkit-user-drag: none;
+}
+.peep.left  { left: 0;  transform: translateX(-100%); }
+.peep.right { right: 0; transform: translateX(100%) scaleX(-1); }
+.peep.left.out  { transform: translateX(-12%); }
+.peep.right.out { transform: translateX(12%) scaleX(-1); }
+.peep.fast { transition-duration: .18s; transition-timing-function: ease-in; }
+@media (max-width: 767px), (hover: none) { .peep { display: none !important; } }

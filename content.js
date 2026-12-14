@@ -13,7 +13,7 @@ const PHOTOLOG_TAG = "Photolog";
 // Text at the top left
 const INFO = {
   name: "Alexander Hu-Haines",
-  location: "Based in London, UK",
+  location: "Based in London, working worldwide",
   email: "alexander@huhaines.com",
   instagram: "https://www.instagram.com/huhaines"
 };
@@ -28,6 +28,7 @@ const INFO = {
 //            shown as large as possible, one on top of another, e.g.
 //            photos: ["media/pano-01.jpg", "media/pano-02.jpg"]
 //   error  = show a grey box with this message instead of a video, e.g. error: "An error has occurred."
+//   layout  = "feature" puts the first photo large and the rest side by side underneath
 //   caption = optional lines of small text under the photos, e.g. ["Line one", "Line two"]
 const SECTIONS = [
   {
@@ -35,7 +36,11 @@ const SECTIONS = [
     films: [
       { title: "Fimiguerrero - Too High (Dir) (2026)", bunny: "b56316f3-7d46-4bd1-a858-ff1f4c34f8ed" },
       { title: "Edward Skeletrix - Skeletrix Melodies 29 (Dir/CD) (2026)", bunny: "18e1f53e-1076-4fe4-9420-f5633cb80f04" },
-      { title: "Photography series with 020baby (Co-Dir) (2025)", error: "An error has occurred." },
+      { title: "Photography series (Co-Dir w/ 020baby) (2026)",
+        // first photo large, the rest side by side in a row underneath
+        photos: ["media/020baby-01.jpg", "media/020baby-02.jpg", "media/020baby-03.jpg", "media/020baby-04.jpg"],
+        layout: "feature",
+        caption: ["Untitled", "Photographed & Styled by 020baby & Alexander Hu-Haines"] },
       { title: "Mayvi x Umru - Levels (Dir) (2026)", bunny: "8631334a-98bd-4a55-951c-efb7ca296565" },
       { title: "Photographic memory - Born7:7 (Dir) (2025)", bunny: "be1f3d48-5311-4c1b-9724-bf734fdf654e" },
       { title: "Mowalola x Jordan bts (Dir) (2026)", bunny: "ce8a78cf-a32f-4820-ad4b-31af130d239d" },

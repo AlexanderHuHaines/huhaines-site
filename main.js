@@ -103,6 +103,7 @@ document.body.appendChild(buildKnob()); // volume sits at the top right
 function renderSidebar(active) {
   const igLabel = INFO.instagram;
   let html = `
+    <img class="site-logo" src="media/logo.png" alt="${esc(INFO.name)}">
     <span class="line">${esc(INFO.name)}</span>
     <span class="line">${esc(INFO.location)}</span>
     <span class="gap"></span>
@@ -163,10 +164,17 @@ function buildPhotos(film, index) {
   item.id = 'film-' + index;
   const photos = (film.photos || []).filter(Boolean);
   if (!photos.length) { item.hidden = true; return item; } // listed on the left, photos added later
-  item.innerHTML = photos.map((src, i) =>
-    `<img src="${esc(src)}" alt="${esc(film.title)} ${i + 1}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async">`
-  ).join('') + (film.caption ? `<p class="photo-caption">${[].concat(film.caption).map(esc).join('<br>')}</p>` : '');
-  item.querySelectorAll('img').forEach((img, i) => img.addEventListener('click', () => openViewer(photos, i)));
+  const img = (src, i) =>
+    `<img src="${esc(src)}" alt="${esc(film.title)} ${i + 1}" loading="${i < 2 ? 'eager' : 'lazy'}" decoding="async">`;
+  item.innerHTML = (film.layout === 'feature' && photos.length > 1
+      ? img(photos[0], 0) + '<div class="photo-row">' + photos.slice(1).map((s, i) => img(s, i + 1)).join('') + '</div>'
+      : photos.map(img).join('')) + (film.caption ? `<p class="photo-caption">${[].concat(film.caption).map(esc).join('<br>')}</p>` : '');
+  item.querySelectorAll('img').forEach((im, i) => im.addEventListener('click', () => openViewer(photos, i)));
+  // photos in a row share one height: each one's width follows its own shape
+  item.querySelectorAll('.photo-row img').forEach(im => {
+    const fit = () => { if (im.naturalWidth) im.style.flex = (im.naturalWidth / im.naturalHeight) + ' 1 0'; };
+    im.complete ? fit() : im.addEventListener('load', fit);
+  });
   return item;
 }
 

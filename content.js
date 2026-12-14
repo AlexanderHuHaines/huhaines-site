@@ -13,6 +13,7 @@ const PHOTOLOG_TAG = "Photolog";
 // Text at the top left
 const INFO = {
   name: "Alexander Hu-Haines",
+  role: "Director/Creative Director",
   location: "Based in London, working worldwide",
   email: "alexander@huhaines.com",
   instagram: "https://www.instagram.com/huhaines"

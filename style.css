@@ -327,3 +327,6 @@ html { transition: background-color 0.2s; }
 
 /* Easter egg is desktop only */
 @media (max-width: 767px), (hover: none) { .egg-spot { display: none; } }
+
+/* Copyright line at the bottom of the left column */
+.copyright { margin-top: 2px; opacity: .6; }

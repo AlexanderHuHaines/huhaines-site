@@ -105,6 +105,7 @@ function renderSidebar(active) {
   let html = `
     <img class="site-logo" src="media/logo.png" alt="${esc(INFO.name)}">
     <span class="line">${esc(INFO.name)}</span>
+    ${INFO.role ? `<span class="line">${esc(INFO.role)}</span>` : ''}
     <span class="line">${esc(INFO.location)}</span>
     <span class="gap"></span>
     <span class="line">Email: <a href="mailto:${esc(INFO.email)}">${esc(INFO.email)}</a></span>
@@ -127,7 +128,9 @@ function renderSidebar(active) {
   html += '</nav>';
   const dark = document.documentElement.classList.contains('dark');
   html += `<span class="gap"></span><span class="gap"></span>
-    <span class="mode-switch">Mode - <button data-mode="light" class="${dark ? '' : 'active'}">Light</button>/<button data-mode="dark" class="${dark ? 'active' : ''}">Dark</button></span>`;
+    <span class="mode-switch">Mode - <button data-mode="light" class="${dark ? '' : 'active'}">Light</button>/<button data-mode="dark" class="${dark ? 'active' : ''}">Dark</button></span>
+    <span class="gap"></span>
+    <span class="line copyright">© ${new Date().getFullYear()} ${esc(INFO.name)}. All rights reserved.</span>`;
   sidebar.innerHTML = html;
 
   sidebar.querySelectorAll('.mode-switch button').forEach(b => b.addEventListener('click', () => {

@@ -345,8 +345,15 @@ function buildFilm(film, index) {
 
   video.volume = VOLUME; video.muted = VOLUME === 0;
   video.addEventListener('play', () => {
-    // pause any other film, and fade its player and title away
-    document.querySelectorAll('.portfolio-item video').forEach(v => { if (v !== video && !v.paused) { v._byOther = true; v.pause(); } });
+    // pause any other film, and fade its player and title away. (iPhones pause the other film by
+    // themselves before this runs, so every other player is hidden here regardless.)
+    window._lastPlay = { video, t: performance.now() };
+    document.querySelectorAll('.portfolio-item video').forEach(v => {
+      if (v === video) return;
+      if (!v.paused) { v._byOther = true; v.pause(); }
+      const sh = v.closest('.video-shell');
+      if (sh && sh.classList.contains('started')) { sh.classList.remove('ui'); sh.classList.add('dormant'); }
+    });
     shell.classList.remove('dormant');
     shell.classList.add('started');
     playBtn.innerHTML = ICONS.pause; playBtn.setAttribute('aria-label', 'Pause');
@@ -369,7 +376,14 @@ function buildFilm(film, index) {
   video.addEventListener('pause', () => {
     clearTimeout(idle);
     if (video._byOther) { video._byOther = false; shell.classList.add('dormant'); shell.classList.remove('ui'); return; }
-    if (shell.classList.contains('started')) shell.classList.add('ui');
+    // wait a moment: if another film starts right now (the iPhone way), stay hidden instead of showing
+    setTimeout(() => {
+      const lp = window._lastPlay;
+      if (shell.classList.contains('dormant') || (lp && lp.video !== video && performance.now() - lp.t < 1500)) {
+        shell.classList.add('dormant'); shell.classList.remove('ui'); return;
+      }
+      if (shell.classList.contains('started') && video.paused) shell.classList.add('ui');
+    }, 120);
   });
 
   video.addEventListener('timeupdate', () => {

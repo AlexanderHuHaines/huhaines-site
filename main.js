@@ -290,13 +290,13 @@ function buildFilm(film, index) {
                tabindex="0" role="button" aria-label="Play ${t}"></video>
       </div>
       <div class="video-controls">
-        <p class="video-title">${t}</p>
         <div class="controls-row">
           <button class="control-button play-button" aria-label="Play">${ICONS.play}</button>
           <input class="progress" type="range" min="0" max="1000" value="0" aria-label="Seek">
           <button class="control-button fullscreen-button" aria-label="Fullscreen">${ICONS.fullscreen}</button>
         </div>
       </div>
+      <p class="video-title">${t}</p>
     </div>`;
 
   const shell = item.querySelector('.video-shell');
@@ -341,6 +341,21 @@ function buildFilm(film, index) {
     playBtn.innerHTML = ICONS.pause; playBtn.setAttribute('aria-label', 'Pause');
   });
   video.addEventListener('pause', () => { playBtn.innerHTML = ICONS.play; playBtn.setAttribute('aria-label', 'Play'); });
+
+  // Player and title fade in (0.4s) when the film starts or the mouse moves over it,
+  // and fade out after 2.5 seconds without movement while it plays. Paused = stays visible.
+  let idle;
+  const showUI = () => {
+    if (!shell.classList.contains('started')) return;
+    shell.classList.add('ui');
+    clearTimeout(idle);
+    if (!video.paused) idle = setTimeout(() => shell.classList.remove('ui'), 2500);
+  };
+  shell.addEventListener('mousemove', showUI);
+  shell.addEventListener('touchstart', showUI, { passive: true });
+  shell.addEventListener('mouseleave', () => { if (!video.paused) { clearTimeout(idle); shell.classList.remove('ui'); } });
+  video.addEventListener('play', () => setTimeout(showUI, 0));
+  video.addEventListener('pause', () => { clearTimeout(idle); if (shell.classList.contains('started')) shell.classList.add('ui'); });
 
   video.addEventListener('timeupdate', () => {
     if (!video.duration) return;

@@ -129,66 +129,66 @@ html.dark .site-logo { filter: invert(1); }
 .portfolio-item.crop .video-frame { aspect-ratio: 2.6 / 1; overflow: hidden; }
 .portfolio-item.crop .video-frame video { height: 100%; aspect-ratio: auto; object-fit: cover; }
 
-/* Play bar */
+/* Play bar: sits over the bottom of the film in white; the title sits underneath the film.
+   Both fade in and out quickly (see showUI in main.js). */
 .video-controls {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 2;
-  width: 100%;
-  min-height: 48px;
-  padding: 8px 10px 7px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-top: 0;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-  display: none;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 3;
+  padding: 26px 12px 9px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.28));
+  color: #fff;
+  opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
 }
-.video-shell.started .video-controls { display: block; }
+.video-shell.started.ui .video-controls { opacity: 1; pointer-events: auto; }
 
 .video-title {
-  margin: 0 0 7px;
-  font-size: 11px;
-  line-height: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  position: absolute; top: 100%; left: 0; right: 0;
+  margin: 9px 0 0 5px;
+  font-size: 11px; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transition: opacity 0.4s ease; pointer-events: none;
+  filter: url(#ink);
 }
+.video-shell.started.ui .video-title { opacity: 1; }
 
-.controls-row { display: flex; align-items: center; gap: 9px; }
+.controls-row { display: flex; align-items: center; gap: 12px; }
 
 .control-button {
-  flex: 0 0 15px; width: 15px; height: 15px;
+  flex: 0 0 13px; width: 13px; height: 13px;
   padding: 0; border: 0; background: none; color: inherit;
   cursor: pointer; display: grid; place-items: center;
 }
 .control-button svg { width: 100%; height: 100%; fill: currentColor; display: block; }
-.control-button:hover { opacity: 0.55; }
-.control-button:focus-visible { outline: 1px solid var(--fg); outline-offset: 3px; }
-.fullscreen-button { flex-basis: 14px; width: 14px; height: 14px; }
+.control-button:hover { opacity: 0.6; }
+.control-button:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
+.fullscreen-button { flex-basis: 13px; width: 13px; height: 13px; }
 
 .progress {
   --p: 0%;
-  flex: 1 1 auto; height: 10px; margin: 0; padding: 0; border: 0; cursor: pointer;
+  flex: 1 1 auto; height: 12px; margin: 0; padding: 0; border: 0; cursor: pointer; background-color: transparent;
   -webkit-appearance: none; appearance: none;
-  background: linear-gradient(var(--fg), var(--fg)) left center / var(--p) 2px no-repeat,
-              linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat;
+  background: linear-gradient(#fff, #fff) left center / var(--p) 1px no-repeat,
+              linear-gradient(rgba(255,255,255,0.45), rgba(255,255,255,0.45)) center / 100% 1px no-repeat;
 }
 .progress::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 0; height: 0; }
 .progress::-moz-range-thumb { width: 0; height: 0; border: 0; }
 
+/* Full screen: film fills the screen, same white controls over it, no title. Cursor hides when idle. */
 .video-shell.fake-fullscreen {
   position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100vh; margin: 0;
   background: #000; display: flex; flex-direction: column; justify-content: center;
 }
-.video-shell.fake-fullscreen .video-frame { flex: 1; background: #000; display: flex; align-items: center; aspect-ratio: auto !important; }
-.video-shell.fake-fullscreen .video-frame video { width: 100%; height: 100%; max-height: calc(100vh - 48px); aspect-ratio: auto; object-fit: contain; background: #000; }
-.video-shell.fake-fullscreen .video-controls { position: static; border: 0; box-shadow: none; }
-html.no-scroll, html.no-scroll body { overflow: hidden; }
+.video-shell.fake-fullscreen .video-frame,
+.video-shell:fullscreen .video-frame { flex: 1; background: #000; display: flex; align-items: center; aspect-ratio: auto !important; }
+.video-shell.fake-fullscreen .video-frame video,
+.video-shell:fullscreen .video-frame video { width: 100%; height: 100%; max-height: 100vh; aspect-ratio: auto; object-fit: contain; background: #000; }
 .video-shell:fullscreen { background: #000; display: flex; flex-direction: column; justify-content: center; }
-.video-shell:fullscreen .video-frame { flex: 1; background: #000; display: flex; align-items: center; }
-.video-shell:fullscreen .video-frame video { height: 100%; max-height: calc(100vh - 48px); aspect-ratio: auto; background: #000; }
-.video-shell:fullscreen .video-controls { position: static; border: 0; box-shadow: none; }
+.video-shell:fullscreen .video-controls,
+.video-shell.fake-fullscreen .video-controls { padding: 40px 22px 18px; }
+.video-shell:fullscreen .video-title,
+.video-shell.fake-fullscreen .video-title { display: none; }
+.video-shell:fullscreen.started:not(.ui),
+.video-shell.fake-fullscreen.started:not(.ui) { cursor: none; }
+html.no-scroll, html.no-scroll body { overflow: hidden; }
 
 /* Photolog */
 .photo-item + .photo-item { margin-top: clamp(80px, 8vw, 140px); }

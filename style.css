@@ -282,6 +282,7 @@ html.no-scroll, html.no-scroll body { overflow: hidden; }
 .view-switch button + button { padding-left: 6px; }
 .view-switch button.active, .view-switch button:hover { opacity: 1; }
 .view-switch svg { width: 13px; height: 13px; display: block; }
+.view-switch svg * { vector-effect: non-scaling-stroke; stroke-width: 0.6px; }  /* hairlines, same weight as the light text */
 
 /* Grid view of videos: Photolog layout, title underneath */
 .film-tile { display: block; color: inherit; text-decoration: none; }

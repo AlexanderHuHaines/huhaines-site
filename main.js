@@ -18,8 +18,9 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // ---------- List / grid view (remembered on each visitor's browser) ----------
-let VIEW = 'list';
-try { if (localStorage.getItem('view') === 'grid') VIEW = 'grid'; } catch (e) {}
+// phones open in grid view; computers in list view. A visitor's own choice is remembered and wins.
+let VIEW = window.matchMedia && matchMedia('(max-width: 767px)').matches ? 'grid' : 'list';
+try { const v = localStorage.getItem('view'); if (v === 'grid' || v === 'list') VIEW = v; } catch (e) {}
 function setView(v) { VIEW = v; try { localStorage.setItem('view', v); } catch (e) {} route(); }
 
 // ---------- Light / dark mode (remembered on each visitor's browser) ----------

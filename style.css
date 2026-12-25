@@ -1,4 +1,17 @@
-/* Huhaines Mono: a custom font based on Courier Prime (SIL Open Font License, see fonts/LICENSE-OFL.txt) */
+/* Tinos: the site font (SIL Open Font License, see fonts/LICENSE-Tinos.txt) */
+@font-face {
+  font-family: "Tinos";
+  src: url("fonts/Tinos-Regular.woff2") format("woff2");
+  font-weight: 300 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Tinos";
+  src: url("fonts/Tinos-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+/* (old font, no longer used) Huhaines Mono: a custom font based on Courier Prime (SIL Open Font License, see fonts/LICENSE-OFL.txt) */
 @font-face {
   font-family: "Huhaines Mono";
   src: url("fonts/HuhainesMono-Light.woff2") format("woff2");
@@ -35,8 +48,8 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: "Huhaines Mono", "Courier New", Courier, monospace;
-  font-weight: 300;
+  font-family: "Tinos", "Times New Roman", Times, serif;
+  font-weight: 400;
 }
 
 a { color: inherit; }
@@ -374,3 +387,6 @@ html { transition: background-color 0.2s; }
 }
 .hover-preview.on, .video-frame video.hover-preview.on { opacity: 1; }
 .video-shell:fullscreen .hover-preview, .video-shell.fake-fullscreen .hover-preview, .video-shell.started .hover-preview { display: none; }
+
+/* Printed look: the text edges are very slightly uneven, as if pressed onto paper (filter is in index.html) */
+.contact-block, .tile-title, .grid-heading, .photo-caption, .photolog-date, .note { filter: url(#ink); }

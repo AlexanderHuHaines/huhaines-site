@@ -35,22 +35,22 @@ const SECTIONS = [
   {
     name: "Commissions",
     films: [
-      { title: "Fimiguerrero - Too High (Dir) (2026)", bunny: "b56316f3-7d46-4bd1-a858-ff1f4c34f8ed" },
-      { title: "Edward Skeletrix - Skeletrix Melodies 29 (Dir/CD) (2026)", bunny: "18e1f53e-1076-4fe4-9420-f5633cb80f04" },
+      { title: "Fimiguerrero - Too High (Dir) (2026)", bunny: "b56316f3-7d46-4bd1-a858-ff1f4c34f8ed", poster: "media/thumbs/fimi.jpg" },
+      { title: "Edward Skeletrix - Skeletrix Melodies 29 (Dir/CD) (2026)", bunny: "18e1f53e-1076-4fe4-9420-f5633cb80f04", poster: "media/thumbs/edward.jpg" },
       { title: "Photography series (Co-Dir w/ 020baby) (2026)",
         // first photo large, the rest side by side in a row underneath
         photos: ["media/020baby-01.jpg", "media/020baby-02.jpg", "media/020baby-03.jpg", "media/020baby-04.jpg"],
         layout: "feature",
         caption: ["Untitled", "Photographed & Styled by 020baby & Alexander Hu-Haines"] },
-      { title: "Mayvi x Umru - Levels (Dir) (2026)", bunny: "8631334a-98bd-4a55-951c-efb7ca296565" },
-      { title: "Photographic memory - Born7:7 (Dir) (2025)", bunny: "be1f3d48-5311-4c1b-9724-bf734fdf654e" },
-      { title: "Mowalola x Jordan bts (Dir) (2026)", bunny: "ce8a78cf-a32f-4820-ad4b-31af130d239d" },
-      { title: "Vorem - No money (Dir) (2025)", bunny: "5fb5135a-e8f4-46f3-b3c8-d9ccf7f2e2f0", crop: true },
-      { title: "The twins - Turmeric (Dir) (2025)", bunny: "d0041d1b-2f7e-4f53-9b97-05479d08b57c" },
-      { title: "Sixzino - Loser (Dir) (2026)", bunny: "d0264cf9-a614-47a5-b730-d8b799015a85" },
-      { title: "Sixzino - Monster (Dir) (2026)", bunny: "651be512-1b12-4e9b-8353-8fb6a12bc4a3" },
-      { title: "Sixzino - The Truth (Dir) (2026)", bunny: "a5fd8f3f-87d3-4155-8d17-9007d934ecf0" },
-      { title: "Saska - Life (Co-Dir w/ 020baby) (2026)", bunny: "6c439cc5-6425-4e7e-be8c-b8b28809c7ce" }
+      { title: "Mayvi x Umru - Levels (Dir) (2026)", bunny: "8631334a-98bd-4a55-951c-efb7ca296565", poster: "media/thumbs/mayvi.jpg" },
+      { title: "Photographic memory - Born7:7 (Dir) (2025)", bunny: "be1f3d48-5311-4c1b-9724-bf734fdf654e", poster: "media/thumbs/photographic-memory.jpg" },
+      { title: "Mowalola x Jordan bts (Dir) (2026)", bunny: "ce8a78cf-a32f-4820-ad4b-31af130d239d", poster: "media/thumbs/mowalola.jpg" },
+      { title: "Vorem - No money (Dir) (2025)", bunny: "5fb5135a-e8f4-46f3-b3c8-d9ccf7f2e2f0", poster: "media/thumbs/vorem.jpg", crop: true },
+      { title: "The twins - Turmeric (Dir) (2025)", bunny: "d0041d1b-2f7e-4f53-9b97-05479d08b57c", poster: "media/thumbs/twins.jpg" },
+      { title: "Sixzino - Loser (Dir) (2026)", bunny: "d0264cf9-a614-47a5-b730-d8b799015a85", poster: "media/thumbs/loser.jpg" },
+      { title: "Sixzino - Monster (Dir) (2026)", bunny: "651be512-1b12-4e9b-8353-8fb6a12bc4a3", poster: "media/thumbs/monster.jpg" },
+      { title: "Sixzino - The Truth (Dir) (2026)", bunny: "a5fd8f3f-87d3-4155-8d17-9007d934ecf0", poster: "media/thumbs/truth.jpg" },
+      { title: "Saska - Life (Co-Dir w/ 020baby) (2026)", bunny: "6c439cc5-6425-4e7e-be8c-b8b28809c7ce", poster: "media/thumbs/saska.jpg" }
     ]
   },
   {
@@ -64,8 +64,8 @@ const SECTIONS = [
   {
     name: "Archive",
     films: [
-      { title: "Im heading out trailer (2021)", bunny: "9ed847f8-6440-4636-a9dc-c104b893071a" },
-      { title: "Life by Blackberry (2021)", bunny: "0cd9c14d-7371-40d5-aedc-cb8b38fbb3e1" }
+      { title: "Im heading out trailer (2021)", bunny: "9ed847f8-6440-4636-a9dc-c104b893071a", poster: "media/thumbs/heading-out.jpg" },
+      { title: "Life by Blackberry (2021)", bunny: "0cd9c14d-7371-40d5-aedc-cb8b38fbb3e1", poster: "media/thumbs/blackberry.jpg" }
     ]
   },
   {

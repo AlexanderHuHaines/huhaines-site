@@ -250,13 +250,24 @@ function buildFilm(film, index) {
   const video = item.querySelector('video');
 
   // Fit the frame to the film's own shape, so there are no grey bars above/below
-  if (!film.crop) {
-    const fit = (w, h) => { if (w && h && w / h >= 1) video.style.aspectRatio = w + ' / ' + h; };
+  const fit = (w, h) => { if (!film.crop && w && h && w / h >= 1) video.style.aspectRatio = w + ' / ' + h; };
+  video.addEventListener('loadedmetadata', () => fit(video.videoWidth, video.videoHeight));
+
+  // Thumbnail: if Bunny is slow or a request fails, keep retrying (1s, 2s, 4s, 8s, 16s, then every 30s)
+  // with a fresh address each time, so a single failed load never leaves the box grey.
+  const loadPoster = (tries = 0) => {
     const probe = new Image();
-    probe.onload = () => fit(probe.naturalWidth, probe.naturalHeight);
-    probe.src = poster;
-    video.addEventListener('loadedmetadata', () => fit(video.videoWidth, video.videoHeight));
-  }
+    probe.onload = () => {
+      // re-apply the copy that loaded, in case the video's own first attempt failed
+      if (!shell.classList.contains('started')) { video.removeAttribute('poster'); video.poster = probe.src; }
+      fit(probe.naturalWidth, probe.naturalHeight);
+    };
+    probe.onerror = () => setTimeout(() => loadPoster(tries + 1), Math.min(1000 * 2 ** tries, 30000));
+    // own copy first; if it ever fails, alternate with Bunny's thumbnail
+    const src = (tries % 2 && film.poster) ? `https://${HOST}/${id}/thumbnail.jpg` : poster;
+    probe.src = tries ? `${src}${src.includes('?') ? '&' : '?'}retry=${tries}-${Date.now()}` : src;
+  };
+  loadPoster();
   const playBtn = item.querySelector('.play-button');
   const progress = item.querySelector('.progress');
   const fsBtn = item.querySelector('.fullscreen-button');
@@ -321,7 +332,7 @@ async function renderPhotolog() {
   }
   feed.innerHTML = '<p class="note">Loading…</p>';
   try {
-    const res = await fetch(`https://res.cloudinary.com/${PHOTOLOG_CLOUD}/image/list/${PHOTOLOG_TAG}.json`, { cache: 'no-store' });
+    const res = await fetch(`https://res.cloudinary.com/${PHOTOLOG_CLOUD}/image/list/${PHOTOLOG_TAG}.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
     const photos = (data.resources || []).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));

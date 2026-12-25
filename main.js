@@ -295,6 +295,7 @@ function buildFilm(film, index) {
       <div class="video-frame">
         <video poster="${esc(poster)}" preload="none" playsinline loop
                tabindex="0" role="button" aria-label="Play ${t}"></video>
+        <img class="poster-img" src="${esc(poster)}" alt="" aria-hidden="true" decoding="async">
       </div>
       <div class="video-controls">
         <div class="controls-row">
@@ -320,6 +321,7 @@ function buildFilm(film, index) {
     probe.onload = () => {
       // re-apply the copy that loaded, in case the video's own first attempt failed
       if (!shell.classList.contains('started')) { video.removeAttribute('poster'); video.poster = probe.src; }
+      const pi = item.querySelector('.poster-img'); if (pi && pi.src !== probe.src) pi.src = probe.src;
       fit(probe.naturalWidth, probe.naturalHeight);
     };
     probe.onerror = () => setTimeout(() => loadPoster(tries + 1), Math.min(1000 * 2 ** tries, 30000));

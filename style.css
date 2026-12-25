@@ -396,3 +396,8 @@ html:not(.no-ink) .photo-caption, html:not(.no-ink) .photolog-date, html:not(.no
   .contact-block, .tile-title, .grid-heading, .photo-caption, .photolog-date, .note, .video-title { filter: none !important; }
 }
 html.no-ink .video-title { filter: none; }
+
+/* Thumbnail as a normal image over the video (iPhones don't always draw a video's own poster) */
+.poster-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 1; }
+.video-frame .hover-preview { z-index: 2; }
+.video-shell.started .poster-img { display: none; }

@@ -274,6 +274,34 @@ html.no-scroll, html.no-scroll body { overflow: hidden; }
 .mode-switch button:hover { text-decoration: underline; }
 .mode-switch button.active { text-decoration: underline; }
 
+/* List / grid view switch (under Light/Dark) */
+.view-switch { display: block; margin-top: 6px; }
+.view-switch button {
+  color: inherit; background: none; border: 0; padding: 0 0 0 6px; cursor: pointer; opacity: .35; vertical-align: -2px;
+}
+.view-switch button + button { padding-left: 6px; }
+.view-switch button.active, .view-switch button:hover { opacity: 1; }
+.view-switch svg { width: 13px; height: 13px; display: block; }
+
+/* Grid view of videos: Photolog layout, title underneath */
+.film-tile { display: block; color: inherit; text-decoration: none; }
+.film-tile .tile-frame { background: var(--muted-bg); aspect-ratio: 16 / 9; overflow: hidden; }
+.film-grid img { cursor: pointer; height: 100%; object-fit: cover; }
+.tile-title { margin: 6px 0 0; line-height: 1.4; font-size: 11px; }
+.film-tile:hover .tile-title { text-decoration: underline; }
+.film-grid { row-gap: 28px; }
+/* Grid view: all sections stacked, name in bold above each */
+.grid-section .photolog-grid { padding-bottom: 0; }
+.grid-section + .grid-section { margin-top: 50px; }
+.grid-section:last-child { padding-bottom: 120px; }
+.grid-section { scroll-margin-top: 30px; }
+.grid-heading {
+  font: inherit; font-weight: 700; font-size: 11px; margin: 0 auto 14px;
+  width: calc(100vw - 2 * var(--side, calc(50vw - min(21vw, 310px) + 10px)));
+}
+.grid-section .note { width: calc(100vw - 2 * var(--side, calc(50vw - min(21vw, 310px) + 10px))); margin: 0 auto; }
+@media (max-width: 767px) { .grid-heading, .grid-section .note { width: auto; margin-left: 12px; margin-right: 12px; } }
+
 html { transition: background-color 0.2s; }
 
 /* Volume slider (fixed, top right): a thin vertical line with a short horizontal marker
@@ -305,6 +333,11 @@ html { transition: background-color 0.2s; }
 .vol-number.shown { opacity: 1; transition: none; }
 .vol-number.fading { opacity: 0; transition: opacity 3s ease-out; }
 
+/* + at the top (louder) and − at the bottom (quieter), so visitors can tell it's volume */
+.vol-sign { position: absolute; left: 3px; font-size: 11px; line-height: 1; pointer-events: none; }
+.vol-plus { top: -15px; }
+.vol-minus { bottom: -14px; }
+
 /* Phones set volume with their own buttons (iPhones don't let websites change it) */
 @media (max-width: 767px) { .volume { display: none; } }
 
@@ -330,3 +363,13 @@ html { transition: background-color 0.2s; }
 
 /* Copyright line at the bottom of the left column */
 .copyright { margin-top: 2px; opacity: .6; }
+.film-tile .tile-frame.crop img { transform: scale(1.3); }
+
+/* Hover preview: silent snippet over the thumbnail (desktop) */
+.video-frame, .film-tile .tile-frame { position: relative; }
+.hover-preview {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transition: opacity .25s; pointer-events: none; background: transparent;
+}
+.hover-preview.on { opacity: 1; }
+.video-shell:fullscreen .hover-preview, .video-shell.fake-fullscreen .hover-preview, .video-shell.started .hover-preview { display: none; }

@@ -5,6 +5,8 @@
 const ICONS = {
   play: '<svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>',
   fullscreen: '<svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5z"/></svg>'
 };
 
@@ -14,6 +16,11 @@ const feed = document.getElementById('feed');
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// ---------- List / grid view (remembered on each visitor's browser) ----------
+let VIEW = 'list';
+try { if (localStorage.getItem('view') === 'grid') VIEW = 'grid'; } catch (e) {}
+function setView(v) { VIEW = v; try { localStorage.setItem('view', v); } catch (e) {} route(); }
 
 // ---------- Light / dark mode (remembered on each visitor's browser) ----------
 
@@ -40,6 +47,8 @@ function buildKnob() {
     <span class="vol-track" role="slider" tabindex="0" aria-label="Volume" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100">
       <span class="vol-thumb"></span>
       <span class="vol-number" aria-hidden="true"></span>
+      <span class="vol-sign vol-plus" aria-hidden="true">+</span>
+      <span class="vol-sign vol-minus" aria-hidden="true">−</span>
     </span>`;
 
   const track = wrap.querySelector('.vol-track');
@@ -129,6 +138,7 @@ function renderSidebar(active) {
   const dark = document.documentElement.classList.contains('dark');
   html += `<span class="gap"></span><span class="gap"></span>
     <span class="mode-switch">Mode - <button data-mode="light" class="${dark ? '' : 'active'}">Light</button>/<button data-mode="dark" class="${dark ? 'active' : ''}">Dark</button></span>
+    <span class="view-switch">View - <button data-view="list" class="${VIEW === 'list' ? 'active' : ''}" aria-label="List view">${ICONS.list}</button><button data-view="grid" class="${VIEW === 'grid' ? 'active' : ''}" aria-label="Grid view">${ICONS.grid}</button></span>
     <span class="gap"></span>
     <span class="line copyright">© ${new Date().getFullYear()} ${esc(INFO.name)}. All rights reserved.</span>`;
   sidebar.innerHTML = html;
@@ -138,12 +148,47 @@ function renderSidebar(active) {
     sidebar.querySelectorAll('.mode-switch button').forEach(x => x.classList.toggle('active', x === b));
   }));
 
+  sidebar.querySelectorAll('.view-switch button').forEach(b => b.addEventListener('click', () => { if (b.dataset.view !== VIEW) setView(b.dataset.view); }));
+
   sidebar.querySelectorAll('.film-link').forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
+    if (VIEW === 'grid') { VIEW = 'list'; try { localStorage.setItem('view', 'list'); } catch (err) {} location.hash = a.getAttribute('href').slice(1); route(); return; }
     const target = document.getElementById('film-' + a.dataset.index);
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     history.replaceState(null, '', a.getAttribute('href'));
   }));
+}
+
+// ---------- Hover preview: a silent snippet from the middle of the film ----------
+// Desktop only. A small separate player sits over the thumbnail, so the real player stays untouched.
+const CAN_HOVER = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+function hoverPreview(frame, url, skip) {
+  if (!CAN_HOVER || !url) return;
+  let pv = null, timer = null, mid = 0, on = false;
+  const start = () => {
+    if (skip && skip()) return;
+    on = true;
+    if (!pv) {
+      pv = document.createElement('video');
+      pv.className = 'hover-preview'; pv.muted = true; pv.playsInline = true; pv.preload = 'auto';
+      pv.setAttribute('muted', ''); pv.setAttribute('aria-hidden', 'true');
+      frame.appendChild(pv);
+      if (window.Hls && Hls.isSupported()) {
+        const h = new Hls({ capLevelToPlayerSize: true, startLevel: 0, maxBufferLength: 8 });
+        h.loadSource(url); h.attachMedia(pv); pv._hls = h;
+      } else pv.src = url;
+      pv.addEventListener('loadedmetadata', () => { mid = pv.duration ? pv.duration / 2 : 0; pv.currentTime = mid; if (on) pv.play().catch(() => {}); });
+      // loop a 6-second snippet from the middle
+      pv.addEventListener('timeupdate', () => { if (mid && pv.currentTime > mid + 6) pv.currentTime = mid; });
+      pv.addEventListener('playing', () => { if (on) pv.classList.add('on'); });
+    } else {
+      if (mid) pv.currentTime = mid;
+      pv.play().catch(() => {});
+    }
+  };
+  frame.addEventListener('mouseenter', () => { clearTimeout(timer); timer = setTimeout(start, 150); });
+  frame.addEventListener('mouseleave', () => { clearTimeout(timer); on = false; if (pv) { pv.pause(); pv.classList.remove('on'); } });
+  frame._stopPreview = () => { on = false; if (pv) { pv.pause(); pv.classList.remove('on'); } };
 }
 
 // ---------- Video player ----------
@@ -272,7 +317,9 @@ function buildFilm(film, index) {
   const progress = item.querySelector('.progress');
   const fsBtn = item.querySelector('.fullscreen-button');
 
-  const play = () => { attachStream(video, url); video.play().catch(() => {}); };
+  const frame = item.querySelector('.video-frame');
+  hoverPreview(frame, url, () => shell.classList.contains('started'));
+  const play = () => { if (frame._stopPreview) frame._stopPreview(); attachStream(video, url); video.play().catch(() => {}); };
   const toggle = () => (video.paused ? play() : video.pause());
 
   video.addEventListener('click', toggle);
@@ -325,19 +372,19 @@ function buildFilm(film, index) {
 
 // ---------- Photolog ----------
 
-async function renderPhotolog() {
+async function renderPhotolog(box = feed) {
   if (!PHOTOLOG_CLOUD) {
-    feed.innerHTML = '<p class="note">Photolog coming soon.</p>';
+    box.innerHTML = '<p class="note">Photolog coming soon.</p>';
     return;
   }
-  feed.innerHTML = '<p class="note">Loading…</p>';
+  box.innerHTML = '<p class="note">Loading…</p>';
   try {
     const res = await fetch(`https://res.cloudinary.com/${PHOTOLOG_CLOUD}/image/list/${PHOTOLOG_TAG}.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
     const photos = (data.resources || []).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    feed.innerHTML = '';
-    if (!photos.length) { feed.innerHTML = '<p class="note">No photos yet.</p>'; return; }
+    box.innerHTML = '';
+    if (!photos.length) { box.innerHTML = '<p class="note">No photos yet.</p>'; return; }
     // Loose three-column grid: each photo keeps its own shape and sits at the top of its row,
     // so the gaps underneath vary and it looks a little messy on purpose.
     const grid = document.createElement('div');
@@ -365,9 +412,67 @@ async function renderPhotolog() {
       cell.insertAdjacentHTML('beforeend', `<p class="photolog-date">${pad(d.getDate())} ${pad(d.getMonth() + 1)} ${d.getFullYear()} ${pad(d.getHours())} ${pad(d.getMinutes())}</p>`);
       grid.appendChild(cell);
     });
-    feed.appendChild(grid);
+    box.appendChild(grid);
   } catch (e) {
-    feed.innerHTML = '<p class="note">Photolog couldn\'t load.</p>';
+    box.innerHTML = '<p class="note">Photolog couldn\'t load.</p>';
+  }
+}
+
+// ---------- Grid view: everything small, laid out like the Photolog, title underneath ----------
+function renderGrid(section, box = feed) {
+  const grid = document.createElement('div');
+  grid.className = 'photolog-grid film-grid';
+  section.films.forEach((f, i) => {
+    const id = (f.bunny || '').trim();
+    const src = f.poster || (f.photos && f.photos.filter(Boolean)[0]) || (id && HOST ? `https://${HOST}/${id}/thumbnail.jpg` : '');
+    if (!src) return; // not uploaded yet
+    const m = String(f.title).match(/^(.*?) - (.*)$/);
+    const lines = m ? [m[1], m[2]] : [f.title];
+    const cell = document.createElement('a');
+    cell.className = 'photolog-item film-tile';
+    cell.href = `#${slug(section.name)}/${i}`;
+    cell.innerHTML = `<div class="tile-frame${f.crop ? ' crop' : ''}"><img src="${esc(src)}" alt="${esc(f.title)}" loading="${i < 6 ? 'eager' : 'lazy'}" decoding="async"></div>` +
+      `<p class="tile-title">${lines.map(esc).join('<br>')}</p>`;
+    // a thumbnail that fails to load tries again, then falls back to Bunny's
+    const im = cell.querySelector('img'); let tries = 0;
+    im.addEventListener('error', () => { if (tries > 6) return; tries++; setTimeout(() => {
+      const alt = (tries % 2 && f.poster && id && HOST) ? `https://${HOST}/${id}/thumbnail.jpg` : src;
+      im.src = `${alt}${alt.includes('?') ? '&' : '?'}retry=${tries}`; }, 1000 * tries); });
+    if (id && HOST && !f.photos) hoverPreview(cell.querySelector('.tile-frame'), `https://${HOST}/${id}/playlist.m3u8`);
+    // clicking a video tile plays it full screen; leaving full screen lands on it in list view.
+    // clicking a photo series opens it in list view.
+    cell.addEventListener('click', e => {
+      e.preventDefault();
+      VIEW = 'list'; try { localStorage.setItem('view', 'list'); } catch (err) {}
+      history.replaceState(null, '', cell.getAttribute('href'));
+      route();
+      const item = document.getElementById('film-' + i);
+      if (!item) return;
+      const fs = item.querySelector('.fullscreen-button'), v = item.querySelector('video');
+      if (fs && v) { fs.click(); v.play().catch(() => {}); }
+      else item.scrollIntoView({ block: 'center' });
+    });
+    grid.appendChild(cell);
+  });
+  box.appendChild(grid);
+  if (!grid.children.length) box.insertAdjacentHTML('beforeend', '<p class="note">Coming soon.</p>');
+}
+
+// Grid view shows every section one after another, each with its name in bold at the top left.
+function renderAllGrid(active) {
+  SECTIONS.forEach(sec => {
+    const block = document.createElement('section');
+    block.className = 'grid-section';
+    block.id = 'grid-' + slug(sec.name);
+    block.innerHTML = `<h2 class="grid-heading">${esc(sec.name)}</h2>`;
+    const inner = document.createElement('div');
+    block.appendChild(inner);
+    feed.appendChild(block);
+    if (sec.photolog) renderPhotolog(inner); else renderGrid(sec, inner);
+  });
+  if (active && active !== SECTIONS[0]) {
+    const t = document.getElementById('grid-' + slug(active.name));
+    if (t) setTimeout(() => t.scrollIntoView({ block: 'start' }), 50);
   }
 }
 
@@ -376,7 +481,7 @@ async function renderPhotolog() {
 // without touching the menu text, so we measure where the longest line of text ends.
 function measureSide() {
   let right = 0;
-  sidebar.querySelectorAll('.line, .section-link, .film-link, .mode-switch').forEach(el => {
+  sidebar.querySelectorAll('.line, .section-link, .film-link, .mode-switch, .view-switch').forEach(el => {
     const r = document.createRange(); r.selectNodeContents(el);
     right = Math.max(right, r.getBoundingClientRect().right);
   });
@@ -401,6 +506,7 @@ function route() {
   window.scrollTo(0, 0);
   if (!section) return;
 
+  if (VIEW === 'grid') { renderAllGrid(section); return; }
   if (section.photolog) { renderPhotolog(); return; }
 
   section.films.forEach((f, i) => feed.appendChild(buildFilm(f, i)));

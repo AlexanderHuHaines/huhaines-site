@@ -367,8 +367,8 @@ html { transition: background-color 0.2s; }
 
 /* Hover preview: silent snippet over the thumbnail (desktop) */
 .video-frame, .film-tile .tile-frame { position: relative; }
-.hover-preview {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+.hover-preview, .video-frame video.hover-preview {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto;
   opacity: 0; transition: opacity .1s; pointer-events: none; background: transparent;
 }
 .hover-preview.on { opacity: 1; }

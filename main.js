@@ -162,31 +162,38 @@ function renderSidebar(active) {
 // ---------- Hover preview: a silent snippet from the middle of the film ----------
 // Desktop only. A small separate player sits over the thumbnail, so the real player stays untouched.
 const CAN_HOVER = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
-function hoverPreview(frame, url, skip) {
-  if (!CAN_HOVER || !url) return;
+function hoverPreview(frame, url, skip, clip) {
+  if (!CAN_HOVER || (!url && !clip)) return;
   let pv = null, timer = null, mid = 0, on = false;
+  const make = () => {
+    if (pv) return;
+    pv = document.createElement('video');
+    pv.className = 'hover-preview'; pv.muted = true; pv.playsInline = true; pv.loop = !!clip;
+    pv.setAttribute('muted', ''); pv.setAttribute('aria-hidden', 'true');
+    pv.addEventListener('playing', () => { if (on) pv.classList.add('on'); });
+    frame.appendChild(pv);
+    if (clip) { pv.preload = 'auto'; pv.src = clip; return; } // own 6-second clip: tiny, loads ahead, starts instantly
+    pv.preload = 'auto';
+    if (window.Hls && Hls.isSupported()) {
+      const h = new Hls({ capLevelToPlayerSize: true, startLevel: 0, maxBufferLength: 8 });
+      h.loadSource(url); h.attachMedia(pv); pv._hls = h;
+    } else pv.src = url;
+    pv.addEventListener('loadedmetadata', () => { mid = pv.duration ? pv.duration / 2 : 0; pv.currentTime = mid; if (on) pv.play().catch(() => {}); });
+    pv.addEventListener('timeupdate', () => { if (mid && pv.currentTime > mid + 6) pv.currentTime = mid; });
+  };
+  // load the clip before the mouse gets there: as soon as the video is near the screen
+  if (clip && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { make(); io.disconnect(); } }, { rootMargin: '400px' });
+    io.observe(frame);
+  }
   const start = () => {
     if (skip && skip()) return;
-    on = true;
-    if (!pv) {
-      pv = document.createElement('video');
-      pv.className = 'hover-preview'; pv.muted = true; pv.playsInline = true; pv.preload = 'auto';
-      pv.setAttribute('muted', ''); pv.setAttribute('aria-hidden', 'true');
-      frame.appendChild(pv);
-      if (window.Hls && Hls.isSupported()) {
-        const h = new Hls({ capLevelToPlayerSize: true, startLevel: 0, maxBufferLength: 8 });
-        h.loadSource(url); h.attachMedia(pv); pv._hls = h;
-      } else pv.src = url;
-      pv.addEventListener('loadedmetadata', () => { mid = pv.duration ? pv.duration / 2 : 0; pv.currentTime = mid; if (on) pv.play().catch(() => {}); });
-      // loop a 6-second snippet from the middle
-      pv.addEventListener('timeupdate', () => { if (mid && pv.currentTime > mid + 6) pv.currentTime = mid; });
-      pv.addEventListener('playing', () => { if (on) pv.classList.add('on'); });
-    } else {
-      if (mid) pv.currentTime = mid;
-      pv.play().catch(() => {});
-    }
+    on = true; make();
+    if (clip) { pv.currentTime = 0; if (pv.readyState >= 2) pv.classList.add('on'); }
+    else if (mid) pv.currentTime = mid;
+    pv.play().catch(() => {});
   };
-  frame.addEventListener('mouseenter', () => { clearTimeout(timer); timer = setTimeout(start, 150); });
+  frame.addEventListener('mouseenter', () => { clearTimeout(timer); if (clip) start(); else timer = setTimeout(start, 150); });
   frame.addEventListener('mouseleave', () => { clearTimeout(timer); on = false; if (pv) { pv.pause(); pv.classList.remove('on'); } });
   frame._stopPreview = () => { on = false; if (pv) { pv.pause(); pv.classList.remove('on'); } };
 }
@@ -318,7 +325,7 @@ function buildFilm(film, index) {
   const fsBtn = item.querySelector('.fullscreen-button');
 
   const frame = item.querySelector('.video-frame');
-  hoverPreview(frame, url, () => shell.classList.contains('started'));
+  hoverPreview(frame, url, () => shell.classList.contains('started'), film.preview);
   const play = () => { if (frame._stopPreview) frame._stopPreview(); attachStream(video, url); video.play().catch(() => {}); };
   const toggle = () => (video.paused ? play() : video.pause());
 
@@ -438,7 +445,7 @@ function renderGrid(section, box = feed) {
     im.addEventListener('error', () => { if (tries > 6) return; tries++; setTimeout(() => {
       const alt = (tries % 2 && f.poster && id && HOST) ? `https://${HOST}/${id}/thumbnail.jpg` : src;
       im.src = `${alt}${alt.includes('?') ? '&' : '?'}retry=${tries}`; }, 1000 * tries); });
-    if (id && HOST && !f.photos) hoverPreview(cell.querySelector('.tile-frame'), `https://${HOST}/${id}/playlist.m3u8`);
+    if (!f.photos && ((id && HOST) || f.preview)) hoverPreview(cell.querySelector('.tile-frame'), id && HOST ? `https://${HOST}/${id}/playlist.m3u8` : '', null, f.preview);
     // clicking a video tile plays it full screen; leaving full screen lands on it in list view.
     // clicking a photo series opens it in list view.
     cell.addEventListener('click', e => {

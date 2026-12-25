@@ -369,7 +369,7 @@ html { transition: background-color 0.2s; }
 .video-frame, .film-tile .tile-frame { position: relative; }
 .hover-preview {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  opacity: 0; transition: opacity .25s; pointer-events: none; background: transparent;
+  opacity: 0; transition: opacity .1s; pointer-events: none; background: transparent;
 }
 .hover-preview.on { opacity: 1; }
 .video-shell:fullscreen .hover-preview, .video-shell.fake-fullscreen .hover-preview, .video-shell.started .hover-preview { display: none; }

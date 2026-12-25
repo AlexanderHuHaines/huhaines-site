@@ -371,5 +371,5 @@ html { transition: background-color 0.2s; }
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; aspect-ratio: auto;
   opacity: 0; transition: opacity .1s; pointer-events: none; background: transparent;
 }
-.hover-preview.on { opacity: 1; }
+.hover-preview.on, .video-frame video.hover-preview.on { opacity: 1; }
 .video-shell:fullscreen .hover-preview, .video-shell.fake-fullscreen .hover-preview, .video-shell.started .hover-preview { display: none; }

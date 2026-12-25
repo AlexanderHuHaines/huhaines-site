@@ -17,6 +17,9 @@ const feed = document.getElementById('feed');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+// Safari (Mac and iPhone) renders the printed-ink texture blurry, so it's left off there
+if (/^((?!chrome|chromium|crios|android|edg).)*safari/i.test(navigator.userAgent)) document.documentElement.classList.add('no-ink');
+
 // ---------- List / grid view (remembered on each visitor's browser) ----------
 // phones open in grid view; computers in list view. A visitor's own choice is remembered and wins.
 let VIEW = window.matchMedia && matchMedia('(max-width: 767px)').matches ? 'grid' : 'list';
@@ -336,7 +339,9 @@ function buildFilm(film, index) {
 
   video.volume = VOLUME; video.muted = VOLUME === 0;
   video.addEventListener('play', () => {
-    document.querySelectorAll('.portfolio-item video').forEach(v => { if (v !== video) v.pause(); });
+    // pause any other film, and fade its player and title away
+    document.querySelectorAll('.portfolio-item video').forEach(v => { if (v !== video && !v.paused) { v._byOther = true; v.pause(); } });
+    shell.classList.remove('dormant');
     shell.classList.add('started');
     playBtn.innerHTML = ICONS.pause; playBtn.setAttribute('aria-label', 'Pause');
   });
@@ -353,9 +358,13 @@ function buildFilm(film, index) {
   };
   shell.addEventListener('mousemove', showUI);
   shell.addEventListener('touchstart', showUI, { passive: true });
-  shell.addEventListener('mouseleave', () => { if (!video.paused) { clearTimeout(idle); shell.classList.remove('ui'); } });
+  shell.addEventListener('mouseleave', () => { if (!video.paused || shell.classList.contains('dormant')) { clearTimeout(idle); shell.classList.remove('ui'); } });
   video.addEventListener('play', () => setTimeout(showUI, 0));
-  video.addEventListener('pause', () => { clearTimeout(idle); if (shell.classList.contains('started')) shell.classList.add('ui'); });
+  video.addEventListener('pause', () => {
+    clearTimeout(idle);
+    if (video._byOther) { video._byOther = false; shell.classList.add('dormant'); shell.classList.remove('ui'); return; }
+    if (shell.classList.contains('started')) shell.classList.add('ui');
+  });
 
   video.addEventListener('timeupdate', () => {
     if (!video.duration) return;

@@ -389,4 +389,10 @@ html { transition: background-color 0.2s; }
 .video-shell:fullscreen .hover-preview, .video-shell.fake-fullscreen .hover-preview, .video-shell.started .hover-preview { display: none; }
 
 /* Printed look: the text edges are very slightly uneven, as if pressed onto paper (filter is in index.html) */
-.contact-block, .tile-title, .grid-heading, .photo-caption, .photolog-date, .note { filter: url(#ink); }
+html:not(.no-ink) .contact-block, html:not(.no-ink) .tile-title, html:not(.no-ink) .grid-heading,
+html:not(.no-ink) .photo-caption, html:not(.no-ink) .photolog-date, html:not(.no-ink) .note { filter: url(#ink); }
+/* Phones, tablets and Safari draw that texture at low resolution (blurry text), so it's switched off there */
+@media (hover: none), (pointer: coarse) {
+  .contact-block, .tile-title, .grid-heading, .photo-caption, .photolog-date, .note, .video-title { filter: none !important; }
+}
+html.no-ink .video-title { filter: none; }

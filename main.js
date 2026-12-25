@@ -204,10 +204,14 @@ function hoverPreview(frame, url, skip, clip) {
 
 // ---------- Video player ----------
 
+// iPhones (and iPads) play Apple's own HLS natively, which also gives the proper full-screen player
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function attachStream(video, url) {
   if (video.dataset.attached) return;
   video.dataset.attached = '1';
-  if (window.Hls && Hls.isSupported()) {
+  if (IOS && video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = url;
+  } else if (window.Hls && Hls.isSupported()) {
     const hls = new Hls({ capLevelToPlayerSize: true }); // light on the page, up to 4K fullscreen
     hls.loadSource(url);
     hls.attachMedia(video);
@@ -380,7 +384,21 @@ function buildFilm(film, index) {
   // Full screen. If the browser refuses real full screen, the film fills the browser window instead.
   const fakeOn = () => { shell.classList.add('fake-fullscreen'); document.documentElement.classList.add('no-scroll'); };
   const fakeOff = () => { shell.classList.remove('fake-fullscreen'); document.documentElement.classList.remove('no-scroll'); };
+  // iPhone: a film that is started without "playsinline" opens straight in the iPhone's full-screen player.
+  // (iPhones don't allow web pages to put anything else full screen.)
+  const iosFull = () => {
+    video.removeAttribute('playsinline'); video.playsInline = false;
+    video.addEventListener('webkitendfullscreen', () => { video.setAttribute('playsinline', ''); video.playsInline = true; }, { once: true });
+    if (frame._stopPreview) frame._stopPreview();
+    attachStream(video, url);
+    if (video.paused) video.play().catch(() => {});
+    else if (video.webkitEnterFullscreen) { try { video.webkitEnterFullscreen(); } catch (e) {} }
+  };
+  const isIPhone = IOS && !shell.requestFullscreen && !shell.webkitRequestFullscreen;
+  item._playFull = () => { if (isIPhone) { iosFull(); return; } fsBtn.click(); play(); };
+
   fsBtn.addEventListener('click', () => {
+    if (isIPhone) { iosFull(); return; }
     attachStream(video, url);
     if (shell.classList.contains('fake-fullscreen')) { fakeOff(); return; }
     if (document.fullscreenElement) { document.exitFullscreen(); return; }
@@ -475,13 +493,12 @@ function renderGrid(section, box = feed) {
     // clicking a photo series opens it in list view.
     cell.addEventListener('click', e => {
       e.preventDefault();
-      VIEW = 'list'; try { localStorage.setItem('view', 'list'); } catch (err) {}
+      VIEW = 'list'; // only for this visit: the visitor's saved choice isn't changed
       history.replaceState(null, '', cell.getAttribute('href'));
       route();
       const item = document.getElementById('film-' + i);
       if (!item) return;
-      const fs = item.querySelector('.fullscreen-button'), v = item.querySelector('video');
-      if (fs && v) { fs.click(); v.play().catch(() => {}); }
+      if (item._playFull) item._playFull();
       else item.scrollIntoView({ block: 'center' });
     });
     grid.appendChild(cell);

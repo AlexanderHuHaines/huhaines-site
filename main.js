@@ -116,7 +116,7 @@ document.body.appendChild(buildKnob()); // volume sits at the top right
 function renderSidebar(active) {
   const igLabel = INFO.instagram;
   let html = `
-    <img class="site-logo" src="media/logo-pink.png" alt="${esc(INFO.name)}">
+    <img class="site-logo" src="media/logo.png" alt="${esc(INFO.name)}">
     <span class="line">${esc(INFO.name)}</span>
     ${INFO.role ? `<span class="line">${esc(INFO.role)}</span>` : ''}
     <span class="line">${esc(INFO.location)}</span>

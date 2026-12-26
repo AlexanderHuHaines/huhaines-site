@@ -27,18 +27,18 @@
 
 /* Colours for light and dark mode */
 :root {
-  --bg: #fff;
-  --fg: #0a0a0a;
+  --bg: #ffffff;
+  --fg: #ed1c7f;      /* pink text, from the "Race" cover */
   --muted-bg: #f5f5f5;
-  --line: #dedede;
-  --knob: #c4c4c4;
+  --line: #f6c3dc;
+  --knob: #f19cc5;
 }
 html.dark {
-  --bg: #1a1a1a;
-  --fg: #f2f2f2;
-  --muted-bg: #252525;
-  --line: #3a3a3a;
-  --knob: #4a4a4a;
+  --bg: #000000;
+  --fg: #ed1c7f;
+  --muted-bg: #111111;
+  --line: #4a1230;
+  --knob: #7a1a4a;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -80,7 +80,7 @@ a { color: inherit; }
 
 /* Logo above the name; turns white in dark mode */
 .site-logo { display: block; width: 120px; height: auto; margin: 0 0 14px; user-select: none; }
-html.dark .site-logo { filter: invert(1); }
+/* logo file is already pink, so it stays the same in dark mode */
 .contact-block .gap { display: block; height: 1.2em; }
 
 .sections { display: block; }

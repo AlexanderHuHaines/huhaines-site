@@ -401,3 +401,9 @@ html.no-ink .video-title { filter: none; }
 .poster-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; z-index: 1; }
 .video-frame .hover-preview { z-index: 2; }
 .video-shell.started .poster-img { display: none; }
+
+/* Never show the browser's own video controls on the page (iPhones add them after full screen) */
+.video-frame video::-webkit-media-controls,
+.video-frame video::-webkit-media-controls-panel,
+.video-frame video::-webkit-media-controls-overlay-play-button,
+.video-frame video::-webkit-media-controls-start-playback-button { display: none !important; -webkit-appearance: none; opacity: 0 !important; }

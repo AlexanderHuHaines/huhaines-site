@@ -373,6 +373,7 @@ function buildFilm(film, index) {
   shell.addEventListener('touchstart', showUI, { passive: true });
   shell.addEventListener('mouseleave', () => { if (!video.paused || shell.classList.contains('dormant')) { clearTimeout(idle); shell.classList.remove('ui'); } });
   video.addEventListener('play', () => setTimeout(showUI, 0));
+  video.addEventListener('webkitendfullscreen', () => { video.controls = false; video.removeAttribute('controls'); });
   video.addEventListener('pause', () => {
     clearTimeout(idle);
     if (video._byOther) { video._byOther = false; shell.classList.add('dormant'); shell.classList.remove('ui'); return; }
@@ -404,7 +405,12 @@ function buildFilm(film, index) {
   // (iPhones don't allow web pages to put anything else full screen.)
   const iosFull = () => {
     video.removeAttribute('playsinline'); video.playsInline = false;
-    video.addEventListener('webkitendfullscreen', () => { video.setAttribute('playsinline', ''); video.playsInline = true; }, { once: true });
+    video.addEventListener('webkitendfullscreen', () => {
+      // back on the page: restore inline playing and make sure the iPhone's own controls don't stay on top of ours
+      video.setAttribute('playsinline', ''); video.playsInline = true;
+      video.controls = false; video.removeAttribute('controls');
+      showUI();
+    }, { once: true });
     if (frame._stopPreview) frame._stopPreview();
     attachStream(video, url);
     if (video.paused) video.play().catch(() => {});
